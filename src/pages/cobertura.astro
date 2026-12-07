@@ -14,8 +14,8 @@ import { migas, organizacion } from '@/lib/seo'
 
 export const prerender = false
 
-// Estados que ya tienen su página con contenido propio (DEC-019): nombre → slug.
-const conPagina = new Map(PAGINAS_ESTADO.map((p) => [p.estado, p.slug]))
+// Estados que ya tienen su página con contenido propio (DEC-019), por nombre.
+const conPagina = new Map(PAGINAS_ESTADO.map((p) => [p.estado, p]))
 const origen = (Astro.site?.origin ?? Astro.url.origin).replace(/\/$/, '')
 const secciones = arbolDeCategorias(await api.categorias())
 const nombres = ESTADOS_PRIORITARIOS.map((e) => e.nombre)
@@ -65,8 +65,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                 {e.nombre === 'Ciudad de México' ? 'Alcaldías como' : 'Ciudades como'} {e.ciudades.join(', ')}, entre otras.
               </p>
               {conPagina.has(e.nombre) && (
-                <a href={rutaEstado(conPagina.get(e.nombre)!)} class="mt-3 inline-block text-sm font-semibold text-primary underline">
-                  Ver materiales en {e.nombre}
+                <a href={rutaEstado(conPagina.get(e.nombre)!.slug)} class="mt-3 inline-block text-sm font-semibold text-primary underline">
+                  Ver materiales {conPagina.get(e.nombre)!.enElEstado}
                 </a>
               )}
             </li>
