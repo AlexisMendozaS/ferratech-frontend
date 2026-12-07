@@ -1,15 +1,18 @@
 /**
- * sitemap.xml con la portada, las categorías, todos los productos publicados (INI-007) y las
- * páginas por estado que ya tienen contenido (DEC-019).
+ * sitemap.xml con la portada, las categorías que aportan algo propio (INI-008), todos los productos
+ * publicados (INI-007) y las páginas por estado que ya tienen contenido (DEC-019).
  */
 import type { APIRoute } from 'astro'
 
 import { api } from '@/lib/api'
+import { categoriasIndexables } from '@/lib/indexacion'
 import { PAGINAS_ESTADO, rutaEstado } from '@/lib/paginas-estado'
 
 export const GET: APIRoute = async ({ site, url }) => {
   const origen = (site?.origin ?? url.origin).replace(/\/$/, '')
-  const categorias = (await api.categorias()).filter((c) => c.estado !== 'oculta')
+  const todas = await api.categorias()
+  const indexables = await categoriasIndexables(todas)
+  const categorias = todas.filter((c) => indexables.has(c.slug))
   const productos: { slug: string }[] = []
   for (let page = 1; ; page++) {
     const r = await api.buscar({ page, limit: 48 })

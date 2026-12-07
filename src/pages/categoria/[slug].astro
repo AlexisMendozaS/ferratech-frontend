@@ -4,6 +4,7 @@ import Publico from '@/layouts/Publico.astro'
 import TarjetaProducto from '@/componentes-astro/TarjetaProducto.astro'
 import Paginacion from '@/componentes-astro/Paginacion.astro'
 import { api } from '@/lib/api'
+import { categoriaIndexable, contarProductos, familiasVisibles } from '@/lib/indexacion'
 import { LEMA, migas, recortar } from '@/lib/seo'
 import { tarjeta } from '@/lib/imagenes'
 
@@ -23,6 +24,12 @@ const [categorias, resultado] = await Promise.all([
 ])
 const padre = categoria.padre ? categorias.find((c) => c.id === categoria.padre) : undefined
 const familias = categorias.filter((c) => c.padre === categoria.id).sort((a, b) => a.orden - b.orden)
+// Las categorías que repiten a otra página no se le piden a Google (INI-008).
+const [nSeccion, nFamilias] = await Promise.all([
+  padre && padre.estado !== 'oculta' ? contarProductos(padre.slug) : null, // igual que el sitemap
+  Promise.all(familiasVisibles(categorias, categoria).map((f) => contarProductos(f.slug))),
+])
+const indexable = categoriaIndexable(resultado.total, nSeccion, nFamilias)
 const hermanas = padre ? categorias.filter((c) => c.padre === padre.id && c.id !== categoria.id) : []
 
 const origen = (Astro.site?.origin ?? Astro.url.origin).replace(/\/$/, '')
@@ -39,6 +46,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
   titulo={categoria.meta_titulo ?? `${categoria.nombre}: cotiza en línea`}
   descripcion={categoria.meta_descripcion ?? recortar(`${categoria.descripcion ?? categoria.nombre}. ${LEMA}.`)}
   canonica={`/categoria/${categoria.slug}${pagina > 1 ? `?pagina=${pagina}` : ''}`}
+  noindex={!indexable}
   jsonld={[migas(origen, ruta)]}
   precargar={resultado.productos[0]?.imagen ? tarjeta(resultado.productos[0].imagen.url) : null}
 >
