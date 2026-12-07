@@ -24,6 +24,19 @@ export interface CotizacionPayload {
 
 export type EstadoCotizacion = 'pendiente' | 'contactado' | 'cerrada' | 'perdida'
 
+/** Lo que el vendedor responde al cliente, con precio (DEC-020). Solo del panel. */
+export interface RespuestaCotizacion {
+  /** Un precio unitario por renglón, en el orden del detalle; `null` = por confirmar. */
+  precios: (number | null)[]
+  flete: number | null
+  /** `false`: los precios ya incluyen IVA (supuesto del usuario, pendiente de confirmar). */
+  sumar_iva: boolean
+  vigencia_dias: number
+  notas: string | null
+  /** La pone el servidor al guardar. */
+  fecha?: string | null
+}
+
 export interface CotizacionResponse {
   id: string
   fecha: string
@@ -33,12 +46,15 @@ export interface CotizacionResponse {
     id_producto: string
     nombre_producto: string
     variante_seleccionada: string | null
+    sku?: string | null
+    unidad_venta?: string | null
     cantidad: number
     precio_unitario: number | null
   }[]
   /** Monto de la venta ganada (interno). */
   monto: number | null
   fecha_primera_respuesta: string | null
+  respuesta: RespuestaCotizacion | null
 }
 
 export function buildPayload(cliente: ClienteData, items: CartItem[]): CotizacionPayload {
@@ -67,17 +83,31 @@ export async function listarCotizaciones(): Promise<CotizacionResponse[]> {
   return data
 }
 
+/** Cambia el estado; al ganarla puede guardar el monto de la venta en la misma llamada. */
 export async function actualizarEstado(
   id: string,
-  estado: EstadoCotizacion
+  estado: EstadoCotizacion,
+  monto?: number
 ): Promise<CotizacionResponse> {
-  const { data } = await client.patch<CotizacionResponse>(`/cotizaciones/${id}`, { estado })
+  const { data } = await client.patch<CotizacionResponse>(`/cotizaciones/${id}`, monto == null ? { estado } : { estado, monto })
   return data
 }
 
 /** Monto de la venta ganada (KPI de INI-009; nunca es público). */
 export async function actualizarMonto(id: string, monto: number): Promise<CotizacionResponse> {
   const { data } = await client.patch<CotizacionResponse>(`/cotizaciones/${id}`, { monto })
+  return data
+}
+
+/** Guarda los precios con que el vendedor responde la cotización (DEC-020). */
+export async function guardarRespuesta(id: string, respuesta: RespuestaCotizacion): Promise<CotizacionResponse> {
+  const { data } = await client.patch<CotizacionResponse>(`/cotizaciones/${id}`, { respuesta })
+  return data
+}
+
+/** Precio de referencia interno de cada renglón (`null` si no hay), para prellenar la respuesta. */
+export async function preciosReferencia(id: string): Promise<(number | null)[]> {
+  const { data } = await client.get<(number | null)[]>(`/cotizaciones/${id}/precios-referencia`)
   return data
 }
 

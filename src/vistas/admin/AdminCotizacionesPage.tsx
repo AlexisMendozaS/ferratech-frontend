@@ -1,6 +1,7 @@
 /**
  * Cotizaciones (INI-009): lo que pidió cada cliente, en qué estado va y qué falta hacer. Se busca por
- * nombre, teléfono o correo; se ve el producto, el estado de la obra y cuánto lleva esperando.
+ * nombre, teléfono o correo; se ve el producto, el estado de la obra y cuánto lleva esperando. En el
+ * detalle, el vendedor la responde con precio (DEC-020).
  */
 import { useEffect, useState } from 'react'
 import { ChevronRight, FileText, Loader2, Mail, MessageCircle, Phone, Search, Trash2 } from 'lucide-react'
@@ -31,7 +32,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { RespuestaConPrecios } from '@/components/admin/cotizacion/RespuestaConPrecios'
 import { numeroWhatsApp } from '@/lib/contacto'
+import { calcularTotales, folio } from '@/lib/cotizacion-precios'
 import {
   actualizarEstado,
   actualizarMonto,
@@ -82,9 +85,13 @@ function DetalleCotizacion({
   const whatsapp = enlaceWhatsApp(cotizacion.cliente.telefono)
 
   const cambiarEstado = async (nuevo: EstadoCotizacion) => {
+    // Al ganarla sin monto capturado, la venta se guarda con el total cotizado; el vendedor lo ajusta si cambió.
+    const totalCotizado = cotizacion.respuesta ? calcularTotales(cotizacion.detalle, cotizacion.respuesta).total : 0
+    const montoGanada = nuevo === 'cerrada' && !monto.trim() && totalCotizado > 0 ? totalCotizado : undefined
     setGuardando(true)
     try {
-      onCambio(await actualizarEstado(cotizacion.id, nuevo))
+      onCambio(await actualizarEstado(cotizacion.id, nuevo, montoGanada))
+      if (montoGanada != null) setMonto(String(montoGanada))
       toast.success(`Marcada como «${ESTADO[nuevo].texto}»`)
     } catch {
       toast.error('No se pudo actualizar el estado')
@@ -119,12 +126,14 @@ function DetalleCotizacion({
 
   return (
     <Dialog open onOpenChange={(abierto) => !abierto && onCerrar()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {cotizacion.cliente.nombre} <EtiquetaEstado texto={estado.texto} tono={estado.tono} />
           </DialogTitle>
-          <DialogDescription>Recibida el {fmtFechaHora(cotizacion.fecha)}</DialogDescription>
+          <DialogDescription>
+            Recibida el {fmtFechaHora(cotizacion.fecha)} · Folio {folio(cotizacion.id)}
+          </DialogDescription>
         </DialogHeader>
 
         <section className="space-y-2">
@@ -164,20 +173,7 @@ function DetalleCotizacion({
           </div>
         </section>
 
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Productos ({cotizacion.detalle.length})</h3>
-          <ul className="space-y-1.5">
-            {cotizacion.detalle.map((item, i) => (
-              <li key={i} className="flex items-start justify-between gap-4 rounded-lg border bg-muted/30 px-3 py-2 text-sm">
-                <div>
-                  <p className="font-medium">{item.nombre_producto}</p>
-                  {item.variante_seleccionada && <p className="mt-0.5 text-xs text-muted-foreground">{item.variante_seleccionada}</p>}
-                </div>
-                <span className="shrink-0 tabular-nums text-muted-foreground">×{item.cantidad}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <RespuestaConPrecios cotizacion={cotizacion} onCambio={onCambio} />
 
         <section className="space-y-3 border-t pt-4">
           {estado.siguientes.length > 0 && (
