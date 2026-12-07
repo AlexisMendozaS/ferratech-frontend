@@ -1,7 +1,11 @@
-/** sitemap.xml con la portada, las categorías y todos los productos publicados (INI-007). */
+/**
+ * sitemap.xml con la portada, las categorías, todos los productos publicados (INI-007) y las
+ * páginas por estado que ya tienen contenido (DEC-019).
+ */
 import type { APIRoute } from 'astro'
 
 import { api } from '@/lib/api'
+import { PAGINAS_ESTADO, rutaEstado } from '@/lib/paginas-estado'
 
 export const GET: APIRoute = async ({ site, url }) => {
   const origen = (site?.origin ?? url.origin).replace(/\/$/, '')
@@ -17,6 +21,7 @@ export const GET: APIRoute = async ({ site, url }) => {
     ...categorias.map((c) => ({ loc: `/categoria/${c.slug}`, prioridad: c.padre ? '0.7' : '0.8' })),
     ...productos.map((p) => ({ loc: `/producto/${p.slug}`, prioridad: '0.9' })),
     { loc: '/cobertura', prioridad: '0.6' },
+    ...PAGINAS_ESTADO.map((p) => ({ loc: rutaEstado(p.slug), prioridad: '0.7' })),
     { loc: '/preguntas-frecuentes', prioridad: '0.3' },
   ]
   const cuerpo = `<?xml version="1.0" encoding="UTF-8"?>

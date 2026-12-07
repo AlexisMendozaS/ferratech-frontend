@@ -1,0 +1,178 @@
+---
+/**
+ * Página de un estado con contenido propio (INI-008, DEC-019): responde a búsquedas como
+ * «materiales de construcción pachuca». El contenido sale de `src/lib/paginas-estado.ts`; un
+ * estado sin contenido da 404. Sin precio, marca ni proveedor (DEC-012).
+ */
+import { Lightbulb, MapPin, Truck } from 'lucide-react'
+
+import Publico from '@/layouts/Publico.astro'
+import TarjetaProducto from '@/componentes-astro/TarjetaProducto.astro'
+import { api } from '@/lib/api'
+import { paginaEstado, rutaEstado } from '@/lib/paginas-estado'
+import { migas, organizacion, preguntasFrecuentes } from '@/lib/seo'
+import type { Categoria } from '@/types/categoria'
+import type { ProductoTarjeta } from '@/types/producto'
+
+export const prerender = false
+
+const { estado: slug = '' } = Astro.params
+const enMinusculas = slug.toLowerCase()
+if (enMinusculas !== slug && paginaEstado(enMinusculas)) return Astro.redirect(rutaEstado(enMinusculas), 301)
+const pagina = paginaEstado(slug)
+if (!pagina) {
+  Astro.response.status = 404
+  return Astro.rewrite('/404')
+}
+
+// Solo se enlazan las categorías que existen y están visibles: si una cambia de slug, su enlace
+// desaparece en lugar de llevar a un 404.
+const porSlug = new Map<string, Categoria>((await api.categorias()).filter((c) => c.estado !== 'oculta').map((c) => [c.slug, c]))
+const categoriasDe = (slugs: string[]) => slugs.map((s) => porSlug.get(s)).filter((c): c is Categoria => !!c)
+
+const listas = await Promise.all(
+  pagina.categoriasProductos.filter((s) => porSlug.has(s)).map((s) => api.buscar({ categoria: s, limit: 4 })),
+)
+const productos: ProductoTarjeta[] = []
+for (const p of listas.flatMap((l) => l.productos)) {
+  if (productos.length < 8 && !productos.some((x) => x.slug === p.slug)) productos.push(p)
+}
+
+const origen = (Astro.site?.origin ?? Astro.url.origin).replace(/\/$/, '')
+const ruta = rutaEstado(pagina.slug)
+
+// Lista productos y categorías: el CDN la guarda poco, como las páginas de categoría y producto.
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400')
+---
+
+<Publico
+  titulo={pagina.titulo}
+  descripcion={pagina.descripcion}
+  canonica={ruta}
+  jsonld={[
+    organizacion(origen),
+    migas(origen, [
+      { nombre: 'Inicio', ruta: '/' },
+      { nombre: 'Cobertura', ruta: '/cobertura' },
+      { nombre: pagina.estado, ruta },
+    ]),
+    preguntasFrecuentes(pagina.preguntas),
+  ]}
+>
+  <div class="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+    <nav aria-label="Ruta" class="text-sm text-muted-foreground">
+      <ol class="flex flex-wrap items-center gap-1">
+        <li><a href="/" class="hover:text-foreground hover:underline">Inicio</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/cobertura" class="hover:text-foreground hover:underline">Cobertura</a></li>
+        <li aria-hidden="true">/</li>
+        <li><span aria-current="page" class="text-foreground">{pagina.estado}</span></li>
+      </ol>
+    </nav>
+
+    <h1 class="mt-4 text-balance text-3xl font-bold leading-tight sm:text-4xl">{pagina.h1}</h1>
+    {pagina.intro.map((p, i) => <p class:list={['max-w-3xl text-pretty text-muted-foreground', i === 0 ? 'mt-4 text-lg' : 'mt-3']}>{p}</p>)}
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a href="/#catalogo" class="rounded-md bg-secondary px-4 py-2 font-semibold text-secondary-foreground hover:bg-secondary/90">Ver el catálogo</a>
+      <a href="/cotizacion" class="rounded-md border bg-card px-4 py-2 font-semibold hover:bg-muted">Mi cotización</a>
+    </div>
+
+    <section aria-labelledby="t-regiones" class="mt-12">
+      <h2 id="t-regiones" class="text-2xl font-bold">Dónde atendemos en {pagina.estado}</h2>
+      <p class="mt-2 text-muted-foreground">Cotizamos para todo el estado. Por región:</p>
+      <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          pagina.regiones.map((r) => (
+            <li class="rounded-lg border bg-card p-5">
+              <h3 class="flex items-center gap-2 font-semibold">
+                <MapPin className="size-4 shrink-0 text-secondary" aria-hidden="true" />
+                {r.nombre}
+              </h3>
+              <p class="mt-2 text-sm text-muted-foreground">{r.ciudades.join(', ')}.</p>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="mt-5 flex gap-4 rounded-lg border bg-card p-5">
+        <Truck className="mt-0.5 size-6 shrink-0 text-secondary" aria-hidden="true" />
+        <p class="text-muted-foreground">
+          La entrega y su tiempo se acuerdan con el vendedor según la disponibilidad, la cantidad de material y el municipio. La cotización no tiene costo, y en
+          ella te confirmamos el costo y el tiempo de la entrega.
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-clima" class="mt-12">
+      <h2 id="t-clima" class="text-2xl font-bold">Clima y obra en {pagina.estado}: qué tomar en cuenta</h2>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        {
+          pagina.consejos.map((c) => (
+            <article class="rounded-lg border bg-card p-5">
+              <h3 class="flex items-center gap-2 font-semibold">
+                <Lightbulb className="size-4 shrink-0 text-secondary" aria-hidden="true" />
+                {c.titulo}
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{c.texto}</p>
+              {categoriasDe(c.categorias).length > 0 && (
+                <p class="mt-3 flex flex-wrap gap-2">
+                  {categoriasDe(c.categorias).map((cat) => (
+                    <a href={`/categoria/${cat.slug}`} class="inline-block rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted">
+                      {cat.nombre}
+                    </a>
+                  ))}
+                </p>
+              )}
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="t-obra" class="mt-12">
+      <h2 id="t-obra" class="text-2xl font-bold">Materiales para una obra en {pagina.estado}</h2>
+      <p class="mt-3 max-w-3xl text-pretty text-muted-foreground">{pagina.obra.texto}</p>
+      <ul class="mt-4 flex flex-wrap gap-2">
+        {
+          categoriasDe(pagina.obra.categorias).map((cat) => (
+            <li>
+              <a href={`/categoria/${cat.slug}`} class="inline-block rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted">
+                {cat.nombre}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      {
+        productos.length > 0 && (
+          <div class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+            {productos.map((p) => (
+              <TarjetaProducto producto={p} nivel={3} />
+            ))}
+          </div>
+        )
+      }
+    </section>
+
+    <section aria-labelledby="t-preguntas" class="mt-12">
+      <h2 id="t-preguntas" class="text-2xl font-bold">Preguntas frecuentes en {pagina.estado}</h2>
+      <div class="mt-4 divide-y rounded-lg border bg-card">
+        {
+          pagina.preguntas.map((p) => (
+            <details class="group px-4 py-3">
+              <summary class="cursor-pointer list-none font-medium marker:hidden">
+                <span class="flex items-center justify-between gap-3">
+                  {p.pregunta}
+                  <span aria-hidden="true" class="text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
+                </span>
+              </summary>
+              <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{p.respuesta}</p>
+            </details>
+          ))
+        }
+      </div>
+      <p class="mt-6 text-sm text-muted-foreground">
+        ¿Tu obra es en otro estado? Revisa la <a href="/cobertura" class="font-medium text-primary underline">cobertura de entregas</a>.
+      </p>
+    </section>
+  </div>
+</Publico>

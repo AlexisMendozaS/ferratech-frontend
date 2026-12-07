@@ -13,6 +13,7 @@ import { WhatsAppButton } from '@/components/leads/WhatsAppButton'
 import { LeadWidget } from '@/components/leads/LeadWidget'
 import { api, arbolDeCategorias } from '@/lib/api'
 import { LEMA, NOMBRE_SITIO } from '@/lib/seo'
+import { PAGINAS_ESTADO, rutaEstado } from '@/lib/paginas-estado'
 import { numeroWhatsApp } from '@/lib/contacto'
 import type { ImagenResponsiva } from '@/lib/imagenes'
 
@@ -101,6 +102,7 @@ const anio = new Date().getFullYear()
         <ul class="space-y-2 text-sm text-primary-foreground/75">
           <li><a href="/cotizacion" class="hover:text-primary-foreground">Mi cotización</a></li>
           <li><a href="/cobertura" class="hover:text-primary-foreground">Cobertura de entregas</a></li>
+          {PAGINAS_ESTADO.map((p) => <li><a href={rutaEstado(p.slug)} class="hover:text-primary-foreground">Materiales en {p.estado}</a></li>)}
           <li><a href="/preguntas-frecuentes" class="hover:text-primary-foreground">Preguntas frecuentes</a></li>
           {whatsapp && <li><a href={`https://wa.me/${whatsapp}`} class="hover:text-primary-foreground" rel="noopener noreferrer" target="_blank">WhatsApp</a></li>}
           <li><a href="/privacidad" class="hover:text-primary-foreground">Aviso de privacidad</a></li>

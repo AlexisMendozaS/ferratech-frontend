@@ -2,16 +2,11 @@
 /** Preguntas frecuentes: en el HTML (con <details>) y como FAQPage para Google. */
 import Publico from '@/layouts/Publico.astro'
 import { PREGUNTAS } from '@/lib/preguntas'
+import { preguntasFrecuentes } from '@/lib/seo'
 
 export const prerender = true
 
-const faq = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: PREGUNTAS.flatMap((s) =>
-    s.items.map((p) => ({ '@type': 'Question', name: p.pregunta, acceptedAnswer: { '@type': 'Answer', text: p.respuesta } })),
-  ),
-}
+const faq = preguntasFrecuentes(PREGUNTAS.flatMap((s) => s.items))
 ---
 
 <Publico titulo="Preguntas frecuentes" descripcion="Cómo cotizar materiales de construcción con FerraTech: tiempos, costos, productos bajo pedido y más." jsonld={[faq]}>

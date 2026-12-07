@@ -17,4 +17,4 @@ export const ESTADOS_PRIORITARIOS: EstadoCobertura[] = [
 ]
 
 export const POLITICA_ENTREGA =
-  'Las entregas y sus tiempos se acuerdan con el vendedor según la disponibilidad y la cantidad de material. Te lo confirmamos junto con tu cotización, sin costo.'
+  'Las entregas y sus tiempos se acuerdan con el vendedor según la disponibilidad y la cantidad de material. La cotización no tiene costo, y en ella te confirmamos el costo y el tiempo de la entrega.'

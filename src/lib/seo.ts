@@ -3,6 +3,7 @@
  * quien vende es FerraTech, como `Organization`.
  */
 import { ESTADOS_PRIORITARIOS } from '@/lib/cobertura'
+import type { Pregunta } from '@/lib/preguntas'
 import type { ProductoPublico } from '@/types/producto'
 
 export const NOMBRE_SITIO = 'FerraTech'
@@ -47,6 +48,15 @@ export function migas(origen: string, pasos: { nombre: string; ruta: string }[])
       name: p.nombre,
       item: `${origen}${p.ruta}`,
     })),
+  }
+}
+
+/** Preguntas frecuentes como FAQPage: las mismas, y en el mismo orden, que se ven en la página. */
+export function preguntasFrecuentes(preguntas: Pregunta[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: preguntas.map((p) => ({ '@type': 'Question', name: p.pregunta, acceptedAnswer: { '@type': 'Answer', text: p.respuesta } })),
   }
 }
 

@@ -1,18 +1,21 @@
 ---
 /**
- * Cobertura de entregas (INI-008, DEC-018): los estados prioritarios en una sola página, con la
- * política de entrega tal cual (se acuerda con el vendedor). Una página por estado con el mismo
- * texto sería contenido repetido para Google; se harán cuando haya datos propios de cada estado.
+ * Cobertura de entregas (INI-008): los estados prioritarios con la política de entrega tal cual (se
+ * acuerda con el vendedor). Es el índice de las páginas por estado con contenido propio (DEC-019),
+ * que se enlazan desde aquí a medida que cada una se escribe.
  */
 import { ClipboardList, MapPin, MessageCircle, Truck } from 'lucide-react'
 
 import Publico from '@/layouts/Publico.astro'
 import { api, arbolDeCategorias } from '@/lib/api'
 import { ESTADOS_PRIORITARIOS, POLITICA_ENTREGA } from '@/lib/cobertura'
+import { PAGINAS_ESTADO, rutaEstado } from '@/lib/paginas-estado'
 import { migas, organizacion } from '@/lib/seo'
 
 export const prerender = false
 
+// Estados que ya tienen su página con contenido propio (DEC-019): nombre → slug.
+const conPagina = new Map(PAGINAS_ESTADO.map((p) => [p.estado, p.slug]))
 const origen = (Astro.site?.origin ?? Astro.url.origin).replace(/\/$/, '')
 const secciones = arbolDeCategorias(await api.categorias())
 const nombres = ESTADOS_PRIORITARIOS.map((e) => e.nombre)
@@ -61,6 +64,11 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               <p class="mt-2 text-sm text-muted-foreground">
                 {e.nombre === 'Ciudad de México' ? 'Alcaldías como' : 'Ciudades como'} {e.ciudades.join(', ')}, entre otras.
               </p>
+              {conPagina.has(e.nombre) && (
+                <a href={rutaEstado(conPagina.get(e.nombre)!)} class="mt-3 inline-block text-sm font-semibold text-primary underline">
+                  Ver materiales en {e.nombre}
+                </a>
+              )}
             </li>
           ))
         }
