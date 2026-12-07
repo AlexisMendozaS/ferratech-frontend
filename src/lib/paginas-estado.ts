@@ -6,7 +6,8 @@
  * DEC-012: sin marca, proveedor ni precio. Tampoco se da a entender que hay tienda u oficina en el
  * estado: se cotiza en línea y la entrega se acuerda con el vendedor.
  */
-import type { Pregunta } from '@/lib/preguntas'
+// Ruta relativa: las pruebas E2E importan este archivo y su tsconfig no conoce el alias `@/`.
+import type { Pregunta } from './preguntas'
 
 export interface PaginaEstado {
   slug: string
